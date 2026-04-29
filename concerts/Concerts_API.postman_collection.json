@@ -1,0 +1,439 @@
+{
+  "info": {
+    "name": "Concerts API",
+    "_postman_id": "concerts-api-collection",
+    "description": "REST API для бронирования билетов на концерты",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "concert_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "show_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "reservation_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ticket_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ticket_code",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🔔 Ping",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/ping",
+          "host": ["{{base_url}}"],
+          "path": ["ping"]
+        },
+        "description": "Проверка работоспособности сервера"
+      },
+      "response": []
+    },
+    {
+      "name": "🎵 Concerts",
+      "item": [
+        {
+          "name": "Получить список концертов",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/concerts",
+              "host": ["{{base_url}}"],
+              "path": ["concerts"]
+            },
+            "description": "Возвращает список всех концертов с локацией и шоу"
+          },
+          "response": []
+        },
+        {
+          "name": "Получить концерт по ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}"]
+            },
+            "description": "Возвращает один концерт по его ID. Если не найден — 404."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🎪 Shows",
+      "item": [
+        {
+          "name": "Получить схему зала (Seating)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}/shows/{{show_id}}/seating",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}", "shows", "{{show_id}}", "seating"]
+            },
+            "description": "Возвращает ряды и места для конкретного шоу. Поле unavailable содержит номера недоступных мест (забронированных или купленных)."
+          },
+          "response": []
+        },
+        {
+          "name": "Создать резервацию",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.reservation_token) {",
+                  "    pm.collectionVariables.set('reservation_token', json.reservation_token);",
+                  "    console.log('Сохранён токен резервации:', json.reservation_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservations\": [\n    {\n      \"row\": 1,\n      \"seat\": 1\n    },\n    {\n      \"row\": 1,\n      \"seat\": 2\n    }\n  ],\n  \"duration\": 300\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}/shows/{{show_id}}/reservation",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}", "shows", "{{show_id}}", "reservation"]
+            },
+            "description": "Резервирует одно или несколько мест. Токен резервации автоматически сохраняется в переменную {{reservation_token}}.\n\n- Поле reservation_token — необязательное. Если указать существующий токен, предыдущая резервация заменяется.\n- duration — от 1 до 300 секунд (по умолчанию 300).\n- Пустой массив reservations снимает все ранее зарезервированные места."
+          },
+          "response": []
+        },
+        {
+          "name": "Обновить резервацию (с токеном)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.reservation_token) {",
+                  "    pm.collectionVariables.set('reservation_token', json.reservation_token);",
+                  "    console.log('Обновлён токен резервации:', json.reservation_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservation_token\": \"{{reservation_token}}\",\n  \"reservations\": [\n    {\n      \"row\": 1,\n      \"seat\": 3\n    }\n  ],\n  \"duration\": 120\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}/shows/{{show_id}}/reservation",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}", "shows", "{{show_id}}", "reservation"]
+            },
+            "description": "Заменяет текущую резервацию новой, используя существующий токен. Предыдущие места освобождаются."
+          },
+          "response": []
+        },
+        {
+          "name": "Купить билеты (Booking)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.tickets && json.tickets.length > 0) {",
+                  "    pm.collectionVariables.set('ticket_id', json.tickets[0].id);",
+                  "    pm.collectionVariables.set('ticket_code', json.tickets[0].code);",
+                  "    console.log('Сохранён ID билета:', json.tickets[0].id);",
+                  "    console.log('Сохранён код билета:', json.tickets[0].code);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservation_token\": \"{{reservation_token}}\",\n  \"name\": \"John Doe\",\n  \"address\": \"Bahnhofstrasse 15\",\n  \"city\": \"Graz\",\n  \"zip\": \"8010\",\n  \"country\": \"Austria\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}/shows/{{show_id}}/booking",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}", "shows", "{{show_id}}", "booking"]
+            },
+            "description": "Конвертирует резервацию в полноценные билеты. Требует корректный reservation_token и данные покупателя. ID и код первого билета автоматически сохраняются в переменные."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🎟 Tickets",
+      "item": [
+        {
+          "name": "Получить билеты по коду и имени",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{ticket_code}}\",\n  \"name\": \"John Doe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/tickets",
+              "host": ["{{base_url}}"],
+              "path": ["tickets"]
+            },
+            "description": "Возвращает все билеты из одного заказа. Для аутентификации нужны код любого билета из заказа и имя владельца. Если данные не совпадают — 401."
+          },
+          "response": []
+        },
+        {
+          "name": "Отменить билет",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{ticket_code}}\",\n  \"name\": \"John Doe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/tickets/{{ticket_id}}/cancel",
+              "host": ["{{base_url}}"],
+              "path": ["tickets", "{{ticket_id}}", "cancel"]
+            },
+            "description": "Удаляет указанный билет. Место становится снова доступным. Другие билеты из того же заказа остаются активными. Успех — 204 No Content."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "❌ Ошибки (тесты валидации)",
+      "item": [
+        {
+          "name": "404 — Несуществующий концерт",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/concerts/99999",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "99999"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 — Несуществующее шоу",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}/shows/99999/seating",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}", "shows", "99999", "seating"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "422 — Резервация: неверный duration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservations\": [\n    { \"row\": 1, \"seat\": 5 }\n  ],\n  \"duration\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}/shows/{{show_id}}/reservation",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}", "shows", "{{show_id}}", "reservation"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "403 — Резервация: неверный токен",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservation_token\": \"INVALIDTOKEN\",\n  \"reservations\": [\n    { \"row\": 1, \"seat\": 5 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}/shows/{{show_id}}/reservation",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}", "shows", "{{show_id}}", "reservation"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "422 — Booking: обязательные поля",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/concerts/{{concert_id}}/shows/{{show_id}}/booking",
+              "host": ["{{base_url}}"],
+              "path": ["concerts", "{{concert_id}}", "shows", "{{show_id}}", "booking"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "401 — Неверный код или имя при получении билетов",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"WRONGCODE1\",\n  \"name\": \"Nobody\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/tickets",
+              "host": ["{{base_url}}"],
+              "path": ["tickets"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
